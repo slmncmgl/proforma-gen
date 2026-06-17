@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Proforma Invoice Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            950: '#0b0f19',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* A4 Page Layout styling for Screen Preview */
+        .invoice-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 20mm 15mm;
+            background-color: #ffffff;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Custom scrollbar for editor panel */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Print Media CSS Overrides to produce perfect A4 PDFs */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-full-width {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .invoice-sheet {
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                min-height: auto !important;
+                background: #ffffff !important;
+            }
+            @page {
+                size: A4;
+                margin: 15mm 15mm 15mm 15mm;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased">
+
+    <!-- Top Action Header (Hidden in Print) -->
+    <header class="no-print bg-slate-950 border-b border-slate-800 px-6 py-4 sticky top-0 z-50 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="p-2.5 bg-indigo-600 rounded-lg text-white flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                <i class="fa-solid fa-file-invoice-dollar text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                    Proforma Invoice Hub <span class="text-xs bg-indigo-500/20 text-indigo-400 font-semibold px-2 py-0.5 rounded border border-indigo-500/30">Interactive</span>
+                </h1>
+                <p class="text-xs text-slate-400">Edit, add items, calculate automatically, and print to PDF</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <button onclick="resetToDefaults()" class="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-2">
+                <i class="fa-solid fa-rotate-left"></i> Reset Defaults
+            </button>
+            <button onclick="window.print()" class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow-lg shadow-indigo-600/30 transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2">
+                <i class="fa-solid fa-file-pdf"></i> Print / Save PDF
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Application Container -->
+    <main class="flex-1 lg:grid lg:grid-cols-12 overflow-hidden print-full-width">
+        
+        <!-- LEFT PANEL: Editor controls (Hidden in Print) -->
+        <section class="no-print lg:col-span-5 bg-slate-950 border-r border-slate-800 overflow-y-auto max-h-[calc(100vh-73px)] custom-scrollbar p-6">
+            <div class="space-y-6 max-w-xl mx-auto">
+                
+                <!-- Section 1: Document Details -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4 shadow-sm">
+                    <h2 class="text-sm font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-xs"></i> 1. Document Details
+                    </h2>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Invoice Number</label>
+                            <input type="text" id="input-inv-no" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Currency</label>
+                            <select id="input-currency" onchange="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="GBP">GBP (£)</option>
+                                <option value="USD">USD ($)</option>
+                                <option value="EUR">EUR (€)</option>
+                                <option value="TRY">TRY (₺)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Invoice Date</label>
+                            <input type="text" id="input-inv-date" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Payment Due</label>
+                            <input type="text" id="input-due-date" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Sender Details (My Details) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4 shadow-sm">
+                    <h2 class="text-sm font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-user-tie text-xs"></i> 2. Sender Information (My Details)
+                    </h2>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1.5">My Full Name</label>
+                        <input type="text" id="input-sender-name" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1.5">My Full Address</label>
+                        <textarea id="input-sender-address" rows="3" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1.5">My Contact Phone</label>
+                        <input type="text" id="input-sender-phone" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <!-- Section 3: Recipient Information (Client Details) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4 shadow-sm">
+                    <h2 class="text-sm font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-building text-xs"></i> 3. Recipient Information (Client Details)
+                    </h2>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1.5">Client Company Name</label>
+                        <input type="text" id="input-client-name" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1.5">Client Address</label>
+                        <textarea id="input-client-address" rows="4" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+                    </div>
+                </div>
+
+                <!-- Section 4: Line Items Table -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-list-check text-xs"></i> 4. Line Items
+                        </h2>
+                        <button onclick="addLineItem()" class="px-2.5 py-1 text-xs font-semibold text-indigo-400 hover:text-white bg-indigo-950 hover:bg-indigo-900 border border-indigo-800/60 rounded-md transition-colors flex items-center gap-1">
+                            <i class="fa-solid fa-plus text-[10px]"></i> Add Item
+                        </button>
+                    </div>
+                    
+                    <div id="line-items-container" class="space-y-4">
+                        <!-- Dynamic rows injected here -->
+                    </div>
+                </div>
+
+                <!-- Section 5: Payment Instructions -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4 shadow-sm">
+                    <h2 class="text-sm font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-building-columns text-xs"></i> 5. Bank / Payment Details
+                    </h2>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1.5">Beneficiary Name</label>
+                        <input type="text" id="input-bank-name" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1.5">IBAN</label>
+                        <input type="text" id="input-bank-iban" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono tracking-wider">
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: Live Interactive Preview Paper (Fits perfectly on large screen & Print-optimized) -->
+        <section class="lg:col-span-7 bg-slate-800 lg:overflow-y-auto max-h-[calc(100vh-73px)] print-full-width p-4 lg:p-8 flex justify-center">
+            
+            <!-- Standardized A4 Paper Preview Sheet -->
+            <div id="invoice-preview" class="invoice-sheet text-[#2d3142] flex flex-col justify-between print-full-width">
+                
+                <div>
+                    <!-- Invoice Header Row -->
+                    <table class="w-full border-collapse mb-8">
+                        <tr>
+                            <td class="align-top">
+                                <div id="preview-sender-name" class="text-[14pt] font-extrabold text-slate-900 leading-tight"></div>
+                                <div id="preview-sender-address" class="text-[9.5pt] text-slate-600 mt-2 whitespace-pre-line leading-relaxed"></div>
+                                <div id="preview-sender-phone" class="text-[9.5pt] text-indigo-600 mt-1.5 font-medium"></div>
+                            </td>
+                            <td class="align-top text-right">
+                                <h1 class="text-[24pt] font-black text-slate-900 tracking-tight uppercase leading-none m-0">PROFORMA</h1>
+                                <p class="text-[10pt] font-bold text-slate-400 uppercase tracking-widest mt-1">INVOICE</p>
+                                <span class="inline-block px-3 py-1 bg-indigo-50 text-indigo-700 text-[8.5pt] font-bold rounded-full mt-3 uppercase tracking-wider">Services Offer</span>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Decorative Separation Bar -->
+                    <div class="h-1 bg-gradient-to-r from-slate-900 to-indigo-600 rounded mb-6"></div>
+
+                    <!-- Information Grid (Client & Meta) -->
+                    <table class="w-full border-collapse mb-8">
+                        <tr>
+                            <!-- Prepared For Column -->
+                            <td class="align-top w-[55%] pr-4">
+                                <div class="text-[8.5pt] uppercase tracking-wider text-slate-400 font-extrabold mb-2">PREPARED FOR</div>
+                                <div id="preview-client-name" class="text-[11.5pt] font-extrabold text-slate-900"></div>
+                                <div id="preview-client-address" class="text-[9.5pt] text-slate-600 mt-1.5 whitespace-pre-line leading-relaxed"></div>
+                            </td>
+                            <!-- Invoice Meta Column -->
+                            <td class="align-top w-[45%] pl-4">
+                                <div class="text-[8.5pt] uppercase tracking-wider text-slate-400 font-extrabold mb-2">DOCUMENT DETAILS</div>
+                                <table class="w-full text-[9.5pt]">
+                                    <tr class="border-b border-slate-100">
+                                        <td class="py-1.5 text-slate-500 font-medium">Invoice No:</td>
+                                        <td id="preview-inv-no" class="py-1.5 text-right font-extrabold text-indigo-700"></td>
+                                    </tr>
+                                    <tr class="border-b border-slate-100">
+                                        <td class="py-1.5 text-slate-500 font-medium">Date:</td>
+                                        <td id="preview-inv-date" class="py-1.5 text-right font-bold text-slate-800"></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-1.5 text-slate-500 font-medium">Payment Due:</td>
+                                        <td id="preview-due-date" class="py-1.5 text-right font-bold text-slate-800"></td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Line Items Table -->
+                    <table class="w-full border-collapse mt-8">
+                        <thead>
+                            <tr class="bg-slate-900 text-white">
+                                <th class="text-left font-semibold text-[9pt] uppercase tracking-wider py-3.5 px-4 rounded-l">Description</th>
+                                <th class="text-right font-semibold text-[9pt] uppercase tracking-wider py-3.5 px-3 w-[12%]">Qty</th>
+                                <th class="text-right font-semibold text-[9pt] uppercase tracking-wider py-3.5 px-3 w-[18%]">Rate</th>
+                                <th class="text-right font-semibold text-[9pt] uppercase tracking-wider py-3.5 px-4 rounded-r w-[20%]">Line Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="preview-items-body" class="divide-y divide-slate-200">
+                            <!-- Dynamic Table Rows Rendered via JS -->
+                        </tbody>
+                    </table>
+
+                    <!-- Totals Summary Table -->
+                    <div class="flex justify-end mt-6">
+                        <table class="w-[280px]">
+                            <tr class="text-[9.5pt]">
+                                <td class="py-1.5 text-slate-500 font-semibold px-2">Subtotal:</td>
+                                <td id="preview-subtotal" class="py-1.5 text-right text-slate-800 font-semibold px-2"></td>
+                            </tr>
+                            <tr class="bg-indigo-50 border-t-2 border-indigo-600 text-slate-900 font-extrabold text-[11pt]">
+                                <td class="py-2.5 px-3 rounded-l text-indigo-800">Total Due:</td>
+                                <td id="preview-total" class="py-2.5 text-right px-3 rounded-r text-indigo-800"></td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <!-- Payment Instructions Container -->
+                    <div class="mt-12 bg-slate-50 border border-slate-200 rounded-xl p-5 break-inside-avoid">
+                        <h3 class="text-[9.5pt] font-extrabold text-slate-900 uppercase tracking-widest border-b border-slate-200 pb-2 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-credit-card text-indigo-600"></i> Payment Details / Bank Instructions
+                        </h3>
+                        <table class="w-full text-[9.5pt] border-collapse">
+                            <tr class="border-b border-slate-100">
+                                <td class="py-1.5 text-slate-500 font-medium w-[150px]">Beneficiary Name:</td>
+                                <td id="preview-bank-name" class="py-1.5 font-bold text-slate-800"></td>
+                            </tr>
+                            <tr class="border-b border-slate-100">
+                                <td class="py-1.5 text-slate-500 font-medium">Bank Currency:</td>
+                                <td id="preview-bank-currency" class="py-1.5 font-bold text-indigo-700"></td>
+                            </tr>
+                            <tr>
+                                <td class="py-1.5 text-slate-500 font-medium">IBAN:</td>
+                                <td id="preview-bank-iban" class="py-1.5 font-extrabold text-slate-900 tracking-wider font-mono"></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Footer Thank You Note -->
+                <div class="mt-12 text-center text-[9pt] text-slate-400 italic">
+                    Thank you for your business. For any questions regarding this proforma invoice, please use the contact details listed above.
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- Application Logic / Scripts -->
+    <script>
+        // Default Starting Template Data conforming precisely to user details
+        const defaultData = {
+            senderName: "Selman Comoglu",
+            senderAddress: "Bulgurlu Mah. Bulbul Sok. 12/5\n34696 Uskudar / Istanbul\nTurkiye",
+            senderPhone: "+905419189177",
+            clientName: "EduBritish Ltd",
+            clientAddress: "Highbury Grove, Office 408, Screenworks 22\nLondon, England N5 2ER\nGB",
+            invoiceNo: "#INV-2026-001",
+            currency: "GBP",
+            invoiceDate: "June 17, 2026",
+            dueDate: "Upon Receipt",
+            bankName: "Selman Comoglu",
+            bankIban: "TR72 0020 5000 0936 8637 0001 08",
+            items: [
+                {
+                    description: "Technical Consultancy and Maintenance Services",
+                    detail: "Professional IT infrastructure advisory, code audit, and monthly system maintenance support.",
+                    qty: 1,
+                    rate: 500
+                }
+            ]
+        };
+
+        // Initialize state either from LocalStorage or Fallback Defaults
+        let state = JSON.parse(localStorage.getItem('invoice_state')) || JSON.parse(JSON.stringify(defaultData));
+
+        // Currency Configuration symbols
+        const currencySymbols = {
+            GBP: '£',
+            USD: '$',
+            EUR: '€',
+            TRY: '₺'
+        };
+
+        // Initialize App Inputs
+        function initInputs() {
+            document.getElementById('input-inv-no').value = state.invoiceNo;
+            document.getElementById('input-currency').value = state.currency;
+            document.getElementById('input-inv-date').value = state.invoiceDate;
+            document.getElementById('input-due-date').value = state.dueDate;
+            
+            document.getElementById('input-sender-name').value = state.senderName;
+            document.getElementById('input-sender-address').value = state.senderAddress;
+            document.getElementById('input-sender-phone').value = state.senderPhone;
+            
+            document.getElementById('input-client-name').value = state.clientName;
+            document.getElementById('input-client-address').value = state.clientAddress;
+            
+            document.getElementById('input-bank-name').value = state.bankName;
+            document.getElementById('input-bank-iban').value = state.bankIban;
+
+            renderLineItems();
+            updatePreview();
+        }
+
+        // Render Dynamic Line Item Controls in Editor Panel
+        function renderLineItems() {
+            const container = document.getElementById('line-items-container');
+            container.innerHTML = '';
+
+            state.items.forEach((item, index) => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'bg-slate-800 border border-slate-700/60 rounded-lg p-3 space-y-3 relative group';
+                itemDiv.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-indigo-400">Item #${index + 1}</span>
+                        ${state.items.length > 1 ? `
+                            <button onclick="removeLineItem(${index})" class="text-slate-400 hover:text-red-400 transition-colors">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-400 mb-1">Title</label>
+                        <input type="text" value="${item.description}" oninput="updateItemField(${index}, 'description', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-400 mb-1">Detail (Optional)</label>
+                        <input type="text" value="${item.detail || ''}" oninput="updateItemField(${index}, 'detail', this.value)" placeholder="e.g. Monthly maintenance" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Qty</label>
+                            <input type="number" min="1" value="${item.qty}" oninput="updateItemField(${index}, 'qty', parseFloat(this.value) || 0)" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Rate</label>
+                            <input type="number" min="0" value="${item.rate}" oninput="updateItemField(${index}, 'rate', parseFloat(this.value) || 0)" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(itemDiv);
+            });
+        }
+
+        // Add New Line Item Row
+        function addLineItem() {
+            state.items.push({
+                description: "New Consultancy Service",
+                detail: "Detailed scope of work",
+                qty: 1,
+                rate: 100
+            });
+            renderLineItems();
+            updatePreview();
+        }
+
+        // Remove a Line Item
+        function removeLineItem(index) {
+            if (state.items.length > 1) {
+                state.items.splice(index, 1);
+                renderLineItems();
+                updatePreview();
+            }
+        }
+
+        // Update value of individual Line Item Fields
+        function updateItemField(index, field, value) {
+            state.items[index][field] = value;
+            updatePreview();
+        }
+
+        // Read form fields and update live view dynamically with auto-calculated values
+        function updatePreview() {
+            // Read standard text inputs
+            state.invoiceNo = document.getElementById('input-inv-no').value;
+            state.currency = document.getElementById('input-currency').value;
+            state.invoiceDate = document.getElementById('input-inv-date').value;
+            state.dueDate = document.getElementById('input-due-date').value;
+            
+            state.senderName = document.getElementById('input-sender-name').value;
+            state.senderAddress = document.getElementById('input-sender-address').value;
+            state.senderPhone = document.getElementById('input-sender-phone').value;
+            
+            state.clientName = document.getElementById('input-client-name').value;
+            state.clientAddress = document.getElementById('input-client-address').value;
+            
+            state.bankName = document.getElementById('input-bank-name').value;
+            state.bankIban = document.getElementById('input-bank-iban').value;
+
+            // Persist the current state to localStorage
+            localStorage.setItem('invoice_state', JSON.stringify(state));
+
+            // Render text inputs directly into Preview Sheet
+            document.getElementById('preview-sender-name').textContent = state.senderName || "No Name Provided";
+            document.getElementById('preview-sender-address').textContent = state.senderAddress;
+            document.getElementById('preview-sender-phone').textContent = state.senderPhone ? `Phone: ${state.senderPhone}` : '';
+            
+            document.getElementById('preview-client-name').textContent = state.clientName || "Recipient Name Here";
+            document.getElementById('preview-client-address').textContent = state.clientAddress || "Recipient Address Here";
+            
+            document.getElementById('preview-inv-no').textContent = state.invoiceNo || "N/A";
+            document.getElementById('preview-inv-date').textContent = state.invoiceDate || "N/A";
+            document.getElementById('preview-due-date').textContent = state.dueDate || "N/A";
+            
+            document.getElementById('preview-bank-name').textContent = state.bankName || "N/A";
+            document.getElementById('preview-bank-currency').textContent = `${state.currency} (${getCurrencyLabel(state.currency)})`;
+            document.getElementById('preview-bank-iban').textContent = state.bankIban || "N/A";
+
+            // Process calculations for the items table
+            const tbody = document.getElementById('preview-items-body');
+            tbody.innerHTML = '';
+            
+            let totalAmount = 0;
+            const symbol = currencySymbols[state.currency] || '£';
+
+            state.items.forEach(item => {
+                const lineTotal = item.qty * item.rate;
+                totalAmount += lineTotal;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-4 px-4 text-slate-800 font-medium">
+                        <div class="font-bold text-[10pt] text-slate-900">${item.description || "Unnamed Item"}</div>
+                        ${item.detail ? `<div class="text-slate-500 text-[8.5pt] mt-1.5 font-normal leading-relaxed">${item.detail}</div>` : ''}
+                    </td>
+                    <td class="py-4 px-3 text-right text-slate-700 font-medium">${item.qty}</td>
+                    <td class="py-4 px-3 text-right text-slate-700 font-medium">${symbol}${item.rate.toFixed(2)}</td>
+                    <td class="py-4 px-4 text-right font-bold text-slate-900">${symbol}${lineTotal.toFixed(2)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Set final Calculated Totals
+            document.getElementById('preview-subtotal').textContent = `${symbol}${totalAmount.toFixed(2)} ${state.currency}`;
+            document.getElementById('preview-total').textContent = `${symbol}${totalAmount.toFixed(2)} ${state.currency}`;
+        }
+
+        // Mini Helper to display currency names
+        function getCurrencyLabel(code) {
+            const labels = {
+                GBP: "British Pound",
+                USD: "US Dollar",
+                EUR: "Euro",
+                TRY: "Turkish Lira"
+            };
+            return labels[code] || code;
+        }
+
+        // Reset to initial State
+        function resetToDefaults() {
+            if(confirm("Are you sure you want to reset all data back to Selman Comoglu & EduBritish default values?")) {
+                state = JSON.parse(JSON.stringify(defaultData));
+                localStorage.setItem('invoice_state', JSON.stringify(state));
+                initInputs();
+            }
+        }
+
+        // Bootstrap on Window Load
+        window.onload = function() {
+            initInputs();
+        }
+    </script>
+</body>
+</html>
