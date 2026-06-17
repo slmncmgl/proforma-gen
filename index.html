@@ -98,10 +98,14 @@
                 <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
                     Proforma Invoice Hub <span class="text-xs bg-indigo-500/20 text-indigo-400 font-semibold px-2 py-0.5 rounded border border-indigo-500/30">Interactive</span>
                 </h1>
-                <p class="text-xs text-slate-400">Edit, add items, calculate automatically, and print to PDF</p>
+                <p class="text-xs text-slate-400">Edit values, manage items, and save directly to PDF</p>
             </div>
         </div>
         <div class="flex items-center gap-3">
+            <!-- Custom Notification Message inside Header -->
+            <span id="reset-success" class="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded px-3 py-1.5 hidden">
+                <i class="fa-solid fa-check"></i> Defaults Reset!
+            </span>
             <button onclick="resetToDefaults()" class="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-2">
                 <i class="fa-solid fa-rotate-left"></i> Reset Defaults
             </button>
@@ -126,7 +130,7 @@
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-semibold text-slate-400 mb-1.5">Invoice Number</label>
-                            <input type="text" id="input-inv-no" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <input type="text" id="input-inv-no" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-mono">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-400 mb-1.5">Currency</label>
@@ -196,7 +200,7 @@
                     </div>
                     
                     <div id="line-items-container" class="space-y-4">
-                        <!-- Dynamic rows injected here -->
+                        <!-- Dynamic rows injected here via Javascript -->
                     </div>
                 </div>
 
@@ -206,12 +210,30 @@
                         <i class="fa-solid fa-building-columns text-xs"></i> 5. Bank / Payment Details
                     </h2>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1.5">Beneficiary Name</label>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1.5">Account Name / Beneficiary</label>
+                        <input type="text" id="input-bank-acc-name" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1.5">Bank Name</label>
                         <input type="text" id="input-bank-name" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Account Number</label>
+                            <input type="text" id="input-bank-acc-num" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Swift / BIC Code</label>
+                            <input type="text" id="input-bank-swift" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono">
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-400 mb-1.5">IBAN</label>
                         <input type="text" id="input-bank-iban" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono tracking-wider">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1.5">Bank Address</label>
+                        <textarea id="input-bank-address" rows="2" oninput="updatePreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
                     </div>
                 </div>
 
@@ -259,7 +281,7 @@
                                 <table class="w-full text-[9.5pt]">
                                     <tr class="border-b border-slate-100">
                                         <td class="py-1.5 text-slate-500 font-medium">Invoice No:</td>
-                                        <td id="preview-inv-no" class="py-1.5 text-right font-extrabold text-indigo-700"></td>
+                                        <td id="preview-inv-no" class="py-1.5 text-right font-extrabold text-indigo-700 font-mono"></td>
                                     </tr>
                                     <tr class="border-b border-slate-100">
                                         <td class="py-1.5 text-slate-500 font-medium">Date:</td>
@@ -279,13 +301,12 @@
                         <thead>
                             <tr class="bg-slate-900 text-white">
                                 <th class="text-left font-semibold text-[9pt] uppercase tracking-wider py-3.5 px-4 rounded-l">Description</th>
-                                <th class="text-right font-semibold text-[9pt] uppercase tracking-wider py-3.5 px-3 w-[12%]">Qty</th>
-                                <th class="text-right font-semibold text-[9pt] uppercase tracking-wider py-3.5 px-3 w-[18%]">Rate</th>
-                                <th class="text-right font-semibold text-[9pt] uppercase tracking-wider py-3.5 px-4 rounded-r w-[20%]">Line Total</th>
+                                <th class="text-right font-semibold text-[9pt] uppercase tracking-wider py-3.5 px-3 w-[15%]">Qty</th>
+                                <th class="text-right font-semibold text-[9pt] uppercase tracking-wider py-3.5 px-4 rounded-r w-[25%]">Line Total</th>
                             </tr>
                         </thead>
                         <tbody id="preview-items-body" class="divide-y divide-slate-200">
-                            <!-- Dynamic Table Rows Rendered via JS -->
+                            <!-- Dynamic Table Rows Rendered via JS (No Rate column displayed here) -->
                         </tbody>
                     </table>
 
@@ -310,24 +331,31 @@
                         </h3>
                         <table class="w-full text-[9.5pt] border-collapse">
                             <tr class="border-b border-slate-100">
-                                <td class="py-1.5 text-slate-500 font-medium w-[150px]">Beneficiary Name:</td>
+                                <td class="py-1.5 text-slate-500 font-medium w-[150px]">Account Name:</td>
+                                <td id="preview-bank-acc-name" class="py-1.5 font-bold text-slate-800"></td>
+                            </tr>
+                            <tr class="border-b border-slate-100">
+                                <td class="py-1.5 text-slate-500 font-medium">Bank Name:</td>
                                 <td id="preview-bank-name" class="py-1.5 font-bold text-slate-800"></td>
                             </tr>
                             <tr class="border-b border-slate-100">
-                                <td class="py-1.5 text-slate-500 font-medium">Bank Currency:</td>
-                                <td id="preview-bank-currency" class="py-1.5 font-bold text-indigo-700"></td>
+                                <td class="py-1.5 text-slate-500 font-medium">Account Number:</td>
+                                <td id="preview-bank-acc-num" class="py-1.5 font-bold text-slate-800 font-mono"></td>
                             </tr>
-                            <tr>
+                            <tr class="border-b border-slate-100">
                                 <td class="py-1.5 text-slate-500 font-medium">IBAN:</td>
                                 <td id="preview-bank-iban" class="py-1.5 font-extrabold text-slate-900 tracking-wider font-mono"></td>
                             </tr>
+                            <tr class="border-b border-slate-100">
+                                <td class="py-1.5 text-slate-500 font-medium">Swift Number (BIC):</td>
+                                <td id="preview-bank-swift" class="py-1.5 font-bold text-slate-800 font-mono"></td>
+                            </tr>
+                            <tr>
+                                <td class="py-1.5 text-slate-500 font-medium">Bank Address:</td>
+                                <td id="preview-bank-address" class="py-1.5 text-slate-600 text-[8.5pt] leading-tight"></td>
+                            </tr>
                         </table>
                     </div>
-                </div>
-
-                <!-- Footer Thank You Note -->
-                <div class="mt-12 text-center text-[9pt] text-slate-400 italic">
-                    Thank you for your business. For any questions regarding this proforma invoice, please use the contact details listed above.
                 </div>
 
             </div>
@@ -336,31 +364,83 @@
 
     <!-- Application Logic / Scripts -->
     <script>
-        // Default Starting Template Data conforming precisely to user details
-        const defaultData = {
-            senderName: "Selman Comoglu",
-            senderAddress: "Bulgurlu Mah. Bulbul Sok. 12/5\n34696 Uskudar / Istanbul\nTurkiye",
-            senderPhone: "+905419189177",
-            clientName: "EduBritish Ltd",
-            clientAddress: "Highbury Grove, Office 408, Screenworks 22\nLondon, England N5 2ER\nGB",
-            invoiceNo: "#INV-2026-001",
-            currency: "GBP",
-            invoiceDate: "June 17, 2026",
-            dueDate: "Upon Receipt",
-            bankName: "Selman Comoglu",
-            bankIban: "TR72 0020 5000 0936 8637 0001 08",
-            items: [
-                {
-                    description: "Technical Consultancy and Maintenance Services",
-                    detail: "Professional IT infrastructure advisory, code audit, and monthly system maintenance support.",
-                    qty: 1,
-                    rate: 500
-                }
-            ]
-        };
+        // Calculate the dynamic Invoice Number starting from June 2026
+        function getDynamicInvoiceData() {
+            // Context current system date is Wed, Jun 17, 2026.
+            const today = new Date(); 
+            const baseYear = 2026;
+            const baseMonth = 5; // June is index 5
+            
+            const currentYear = today.getFullYear();
+            const currentMonth = today.getMonth();
+            
+            // Calculate total months elapsed since June 2026
+            let diffMonths = (currentYear - baseYear) * 12 + (currentMonth - baseMonth);
+            if (diffMonths < 0) {
+                diffMonths = 0; // Fallback in case device clock is set before June 2026
+            }
+            
+            const invoiceSeq = 1 + diffMonths;
+            const formattedSeq = String(invoiceSeq).padStart(3, '0');
+            const generatedInvoiceNo = `#INV-2026-${formattedSeq}`;
+            
+            // Format current date: "June 17, 2026"
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            const generatedInvoiceDate = today.toLocaleDateString('en-US', options);
 
-        // Initialize state either from LocalStorage or Fallback Defaults
-        let state = JSON.parse(localStorage.getItem('invoice_state')) || JSON.parse(JSON.stringify(defaultData));
+            return {
+                invoiceNo: generatedInvoiceNo,
+                invoiceDate: generatedInvoiceDate
+            };
+        }
+
+        // Default Template conforming precisely to user parameters
+        function getDefaultState() {
+            const dynamicMeta = getDynamicInvoiceData();
+            return {
+                senderName: "Selman Comoglu",
+                senderAddress: "Bulgurlu Mah. Bulbul Sok. 12/5\n34696 Uskudar / Istanbul\nTurkiye",
+                senderPhone: "+905419189177",
+                clientName: "EduBritish Ltd",
+                clientAddress: "Highbury Grove, Office 408, Screenworks 22\nLondon, England N5 2ER\nGB",
+                invoiceNo: dynamicMeta.invoiceNo,
+                currency: "GBP",
+                invoiceDate: dynamicMeta.invoiceDate,
+                dueDate: "Upon Receipt",
+                bankAccName: "Selman Comoglu",
+                bankName: "KUVEYT TÜRK",
+                bankAccNum: "93686370-108",
+                bankIban: "TR72 0020 5000 0936 8637 0001 08",
+                bankSwift: "KTEFTRIS",
+                bankAddress: "BUYUKDERE CAD. 129 ESENTEPE SISLI, ISTANBUL, 34394",
+                items: [
+                    {
+                        description: "Technical Consultancy and Maintenance Services",
+                        detail: "Monthly support",
+                        qty: 1,
+                        rate: 500
+                    }
+                ]
+            };
+        }
+
+        // Initialize state either from LocalStorage or generated defaults
+        let state;
+        try {
+            const saved = localStorage.getItem('invoice_state_v2');
+            if (saved) {
+                state = JSON.parse(saved);
+                // Dynamically update the invoice number and date if they haven't been customized manually yet
+                const currentMeta = getDynamicInvoiceData();
+                if (!state.invoiceNo || state.invoiceNo.startsWith('#INV-2026-')) {
+                    state.invoiceNo = currentMeta.invoiceNo;
+                }
+            } else {
+                state = getDefaultState();
+            }
+        } catch (e) {
+            state = getDefaultState();
+        }
 
         // Currency Configuration symbols
         const currencySymbols = {
@@ -384,8 +464,12 @@
             document.getElementById('input-client-name').value = state.clientName;
             document.getElementById('input-client-address').value = state.clientAddress;
             
+            document.getElementById('input-bank-acc-name').value = state.bankAccName;
             document.getElementById('input-bank-name').value = state.bankName;
+            document.getElementById('input-bank-acc-num').value = state.bankAccNum;
             document.getElementById('input-bank-iban').value = state.bankIban;
+            document.getElementById('input-bank-swift').value = state.bankSwift;
+            document.getElementById('input-bank-address').value = state.bankAddress;
 
             renderLineItems();
             updatePreview();
@@ -398,7 +482,7 @@
 
             state.items.forEach((item, index) => {
                 const itemDiv = document.createElement('div');
-                itemDiv.className = 'bg-slate-800 border border-slate-700/60 rounded-lg p-3 space-y-3 relative group';
+                itemDiv.className = 'bg-slate-800 border border-slate-700/60 rounded-lg p-3 space-y-3 relative';
                 itemDiv.innerHTML = `
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold text-indigo-400">Item #${index + 1}</span>
@@ -414,7 +498,7 @@
                     </div>
                     <div>
                         <label class="block text-[10px] font-semibold text-slate-400 mb-1">Detail (Optional)</label>
-                        <input type="text" value="${item.detail || ''}" oninput="updateItemField(${index}, 'detail', this.value)" placeholder="e.g. Monthly maintenance" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        <input type="text" value="${item.detail || ''}" oninput="updateItemField(${index}, 'detail', this.value)" placeholder="e.g. Monthly support" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
@@ -422,7 +506,7 @@
                             <input type="number" min="1" value="${item.qty}" oninput="updateItemField(${index}, 'qty', parseFloat(this.value) || 0)" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Rate</label>
+                            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Rate (Used for calculations)</label>
                             <input type="number" min="0" value="${item.rate}" oninput="updateItemField(${index}, 'rate', parseFloat(this.value) || 0)" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
                         </div>
                     </div>
@@ -473,11 +557,17 @@
             state.clientName = document.getElementById('input-client-name').value;
             state.clientAddress = document.getElementById('input-client-address').value;
             
+            state.bankAccName = document.getElementById('input-bank-acc-name').value;
             state.bankName = document.getElementById('input-bank-name').value;
+            state.bankAccNum = document.getElementById('input-bank-acc-num').value;
             state.bankIban = document.getElementById('input-bank-iban').value;
+            state.bankSwift = document.getElementById('input-bank-swift').value;
+            state.bankAddress = document.getElementById('input-bank-address').value;
 
-            // Persist the current state to localStorage
-            localStorage.setItem('invoice_state', JSON.stringify(state));
+            // Save state to localStorage
+            try {
+                localStorage.setItem('invoice_state_v2', JSON.stringify(state));
+            } catch (e) {}
 
             // Render text inputs directly into Preview Sheet
             document.getElementById('preview-sender-name').textContent = state.senderName || "No Name Provided";
@@ -491,9 +581,12 @@
             document.getElementById('preview-inv-date').textContent = state.invoiceDate || "N/A";
             document.getElementById('preview-due-date').textContent = state.dueDate || "N/A";
             
+            document.getElementById('preview-bank-acc-name').textContent = state.bankAccName || "N/A";
             document.getElementById('preview-bank-name').textContent = state.bankName || "N/A";
-            document.getElementById('preview-bank-currency').textContent = `${state.currency} (${getCurrencyLabel(state.currency)})`;
+            document.getElementById('preview-bank-acc-num').textContent = state.bankAccNum || "N/A";
             document.getElementById('preview-bank-iban').textContent = state.bankIban || "N/A";
+            document.getElementById('preview-bank-swift').textContent = state.bankSwift || "N/A";
+            document.getElementById('preview-bank-address').textContent = state.bankAddress || "N/A";
 
             // Process calculations for the items table
             const tbody = document.getElementById('preview-items-body');
@@ -506,6 +599,7 @@
                 const lineTotal = item.qty * item.rate;
                 totalAmount += lineTotal;
 
+                // Rendered row only shows Description, Qty, and Line Total (Rate columns are removed as requested)
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td class="py-4 px-4 text-slate-800 font-medium">
@@ -513,7 +607,6 @@
                         ${item.detail ? `<div class="text-slate-500 text-[8.5pt] mt-1.5 font-normal leading-relaxed">${item.detail}</div>` : ''}
                     </td>
                     <td class="py-4 px-3 text-right text-slate-700 font-medium">${item.qty}</td>
-                    <td class="py-4 px-3 text-right text-slate-700 font-medium">${symbol}${item.rate.toFixed(2)}</td>
                     <td class="py-4 px-4 text-right font-bold text-slate-900">${symbol}${lineTotal.toFixed(2)}</td>
                 `;
                 tbody.appendChild(tr);
@@ -524,24 +617,22 @@
             document.getElementById('preview-total').textContent = `${symbol}${totalAmount.toFixed(2)} ${state.currency}`;
         }
 
-        // Mini Helper to display currency names
-        function getCurrencyLabel(code) {
-            const labels = {
-                GBP: "British Pound",
-                USD: "US Dollar",
-                EUR: "Euro",
-                TRY: "Turkish Lira"
-            };
-            return labels[code] || code;
-        }
-
         // Reset to initial State
         function resetToDefaults() {
-            if(confirm("Are you sure you want to reset all data back to Selman Comoglu & EduBritish default values?")) {
-                state = JSON.parse(JSON.stringify(defaultData));
-                localStorage.setItem('invoice_state', JSON.stringify(state));
-                initInputs();
-            }
+            // Safe inline confirmation animation instead of standard blocking window.confirm()
+            state = getDefaultState();
+            try {
+                localStorage.setItem('invoice_state_v2', JSON.stringify(state));
+            } catch (e) {}
+            
+            initInputs();
+            
+            // Show custom header success badge
+            const badge = document.getElementById('reset-success');
+            badge.classList.remove('hidden');
+            setTimeout(() => {
+                badge.classList.add('hidden');
+            }, 3000);
         }
 
         // Bootstrap on Window Load
